@@ -1,0 +1,21 @@
+name: 每日定時居家補水提醒
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '0 1 * * *'
+    - cron: '30 3 * * *'
+    - cron: '0 6 * * *'
+    - cron: '30 8 * * *'
+    - cron: '0 11 * * *'
+
+jobs:
+  send-hydration-reminder:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 發送 ntfy 補水推播通知
+        run: |
+          curl -H "Title: Hydration Reminder" \
+               -H "Priority: high" \
+               -d "💧 該補充水分囉！請喝一杯水（250ml），並打開補水追蹤器打卡記錄。" \
+               https://ntfy.sh/home_sos_alert_9527
