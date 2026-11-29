@@ -155,11 +155,11 @@
 
   <div class="grid">
     <div class="box">
-      <h2>🚰 補水動作與久未飲水模擬</h2>
+      <h2>🚰 補水動作與久未飲水監測</h2>
       <div id="waterTimerBox" class="timer-box">⏳ 尚未啟動久未飲水監測倒數</div>
-      <button type="button" class="sim-btn btn-blue" onclick="recordDrink(250)">🥛 喝一杯水（+250 ml 並重置計時）</button>
-      <button type="button" class="sim-btn btn-teal" onclick="recordDrink(100)">💧 喝幾口水（+100 ml 並重置計時）</button>
-      <button type="button" class="sim-btn btn-purple" onclick="startWaterTimer(15)">⏳ 啟動 15 秒未補水倒數（模擬超時）</button>
+      <button type="button" class="sim-btn btn-blue" onclick="recordDrink(250)">🥛 喝一杯水（+250 ml 並重置 1 小時倒數）</button>
+      <button type="button" class="sim-btn btn-teal" onclick="recordDrink(100)">💧 喝幾口水（+100 ml 並重置 1 小時倒數）</button>
+      <button type="button" class="sim-btn btn-purple" onclick="startWaterTimer(3600)">⏳ 啟動 1 小時未補水倒數</button>
       <button type="button" class="sim-btn btn-gray" onclick="resetDailyWater()">🔄 每日歸零重置（模擬隔天重新計算）</button>
     </div>
 
@@ -192,6 +192,7 @@
   var ntfyChannel = 'home_sos_alert_9527';
   var mqttChannel = 'home/water_tracker/demo_888';
   var dailyGoal = 1500;
+  var reminderIntervalSec = 3600; // 1 小時（3600 秒）
   var clientId = 'water_ui_' + Math.random().toString(16).substr(2, 6);
   var actx = null, soundTimer = null, waterTimer = null, mqttClient = null;
 
@@ -207,7 +208,13 @@
     box.innerHTML += '[' + now + '] ' + text + '<br>';
     box.scrollTop = box.scrollHeight;
   }
-  addLog('✅ 居家飲水追蹤模擬系統已啟動');
+  addLog('✅ 居家飲水追蹤系統已啟動（久未補水間隔：1 小時）');
+
+  function formatMinSec(totalSec) {
+    var m = String(Math.floor(totalSec / 60)).padStart(2, '0');
+    var s = String(totalSec % 60).padStart(2, '0');
+    return m + ' 分 ' + s + ' 秒';
+  }
 
   function stopWaterTimer(msg) {
     if (waterTimer) { clearInterval(waterTimer); waterTimer = null; }
@@ -216,17 +223,17 @@
 
   function startWaterTimer(sec) {
     stopWaterTimer();
-    var left = sec;
+    var left = sec || reminderIntervalSec;
     var box = document.getElementById('waterTimerBox');
-    box.textContent = '⏳ 監測中：若 ' + left + ' 秒內未喝水將自動提醒';
-    addLog('⏳ 啟動 ' + sec + ' 秒未補水倒數');
+    box.textContent = '⏳ 監測中：若 ' + formatMinSec(left) + ' 內未喝水將自動提醒';
+    addLog('⏳ 啟動 1 小時（' + left + ' 秒）未補水倒數');
     waterTimer = setInterval(function() {
       left--;
       if (left > 0) {
-        box.textContent = '⏳ 監測中：若 ' + left + ' 秒內未喝水將自動提醒';
+        box.textContent = '⏳ 監測中：若 ' + formatMinSec(left) + ' 內未喝水將自動提醒';
       } else {
-        stopWaterTimer('⚠️ 已超過設定時間未補充水分！');
-        triggerWaterReminder('久未補充水分（目前累積 ' + state.totalMl + ' / ' + dailyGoal + ' ml）');
+        stopWaterTimer('⚠️ 已超過 1 小時未補充水分！');
+        triggerWaterReminder('已超過 1 小時未補充水分（目前累積 ' + state.totalMl + ' / ' + dailyGoal + ' ml）');
       }
     }, 1000);
   }
@@ -235,8 +242,8 @@
     state.totalMl += ml;
     state.alert = false;
     state.lastMsg = '已補充 ' + ml + ' ml（累計 ' + state.totalMl + ' ml）';
-    stopWaterTimer('✅ 已及時補水，計時已自動重置');
     addLog('💧 飲水紀錄：+' + ml + ' ml（累計 ' + state.totalMl + ' ml）');
+    startWaterTimer(reminderIntervalSec);
     syncState(false, '');
   }
 
